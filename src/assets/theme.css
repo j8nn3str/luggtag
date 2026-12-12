@@ -1,0 +1,33 @@
+:root {
+  --bs-body-bg: #FFF8F0;
+  --bs-body-color: #2B3340;
+  --bs-heading-color: #1F3A5F;
+  --bs-primary: #D9663B;
+  --bs-primary-rgb: 217, 102, 59;
+  --bs-link-color: #B8522C;
+  --bs-link-color-rgb: 184, 82, 44;
+  --bs-link-hover-color: #8F3F21;
+  --bs-border-radius: 0.6rem;
+  --bs-body-font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 700; }
+.btn-primary {
+  --bs-btn-bg: #D9663B; --bs-btn-border-color: #D9663B;
+  --bs-btn-hover-bg: #BF5530; --bs-btn-hover-border-color: #BF5530;
+  --bs-btn-active-bg: #A94A29; --bs-btn-active-border-color: #A94A29;
+  --bs-btn-disabled-bg: #D9663B; --bs-btn-disabled-border-color: #D9663B;
+  --bs-btn-focus-shadow-rgb: 217, 102, 59;
+}
+.btn-outline-secondary {
+  --bs-btn-color: #1F3A5F; --bs-btn-border-color: #ced4da;
+  --bs-btn-hover-bg: #1F3A5F; --bs-btn-hover-border-color: #1F3A5F;
+  --bs-btn-active-bg: #1F3A5F; --bs-btn-active-border-color: #1F3A5F;
+}
+.form-control, .form-select { background-color: #fff; }
+.form-control:focus, .form-select:focus {
+  border-color: #D9663B;
+  box-shadow: 0 0 0 .25rem rgba(217, 102, 59, .25);
+}
+.form-label { font-weight: 600; color: #1F3A5F; }
+main.container { max-width: 720px; }
+.card-form { background: #fff; border-radius: 1rem; box-shadow: 0 .5rem 1.5rem rgba(31, 58, 95, .08); padding: 1.5rem; }

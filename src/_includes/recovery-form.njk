@@ -1,0 +1,123 @@
+<form id="recovery-form" action="{{ site.formspree }}" method="POST" class="card-form mt-4" novalidate>
+  <input type="text" name="_gotcha" class="d-none" tabindex="-1" autocomplete="off">
+  <input type="hidden" name="_subject" value="Someone found my luggage!">
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <label for="name" class="form-label required-label">Your name</label>
+      <input id="name" name="name" class="form-control" autocomplete="name" required>
+    </div>
+    <div class="col-md-6">
+      <label for="email" class="form-label required-label">Your email</label>
+      <input id="email" name="email" type="email" pattern="[^@\s]+@[^@\s]+\.[^@\s]{2,}" title="Enter a valid email, e.g. name@example.com" class="form-control" autocomplete="email" required>
+    </div>
+    {% macro phoneField(id, label) %}
+    <div class="col-12">
+      <label for="{{ id }}" class="form-label">{{ label }} <span class="text-body-secondary">(optional, WhatsApp is fine)</span></label>
+      <div class="input-group phone-group" data-name="{{ id }}">
+        <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Country code">🇺🇸 +1</button>
+        <ul class="dropdown-menu phone-menu">
+          {% for c in countries %}
+          <li><button class="dropdown-item" type="button" data-dial="{{ c.dial }}" data-label="{{ c.flag }} +{{ c.dial }}">{{ c.flag }} {{ c.name }} <span class="text-body-secondary">+{{ c.dial }}</span></button></li>
+          {% endfor %}
+        </ul>
+        <input id="{{ id }}" type="tel" inputmode="tel" pattern="[0-9 ().\-]{4,20}" title="Digits only (spaces, dashes and brackets are fine); the country code is chosen on the left" class="form-control" {% if id == "phone" %}autocomplete="tel-national"{% endif %}>
+      </div>
+    </div>
+    {% endmacro %}
+    {{ phoneField("phone", "Phone") }}
+    <div class="col-12">
+      <label for="where" class="form-label required-label">Where is the luggage now?</label>
+      <input id="where" name="where" class="form-control" placeholder="City, country, or the place you left it" required>
+    </div>
+    <div class="col-12">
+      <label class="form-label d-block">Luggage you found <span class="text-body-secondary">(optional, add one line per bag)</span></label>
+      <div id="bags"></div>
+      <button type="button" id="add-bag" class="btn btn-sm btn-outline-secondary mt-2">+ Add another bag</button>
+    </div>
+    <div class="col-12">
+      <label for="message" class="form-label">Anything else I should know? <span class="text-body-secondary">(optional)</span></label>
+      <textarea id="message" name="message" rows="3" class="form-control" placeholder="Best time to reach you, how you would prefer to hand it over, etc."></textarea>
+    </div>
+  </div>
+
+  <p class="small text-body-secondary mb-3"><span class="text-danger">*</span> required</p>
+  <button type="submit" class="btn btn-primary btn-lg">Send</button>
+  <p class="text-body-secondary small mt-3 mb-0">I will only use your details to arrange getting my luggage(s) back. Basic browser info (like time zone and device type) is included to help prevent spam. Thank you, truly!</p>
+  <div id="form-status" class="mt-3" role="status"></div>
+</form>
+
+<style>.required-label::after{content:" *";color:var(--bs-danger)}.phone-menu{max-height:16rem;overflow-y:auto}</style>
+<script>
+  document.querySelectorAll(".phone-group").forEach((g) => {
+    const toggle = g.querySelector(".dropdown-toggle");
+    g.dataset.dial = "1";
+    g.querySelectorAll(".dropdown-item").forEach((item) => {
+      item.addEventListener("click", () => {
+        g.dataset.dial = item.dataset.dial;
+        toggle.textContent = item.dataset.label;
+      });
+    });
+  });
+  const fullNumber = (id) => {
+    const g = document.querySelector('.phone-group[data-name="' + id + '"]');
+    const digits = g.querySelector("input").value.replace(/\D/g, "").replace(/^0+/, "");
+    return digits ? "+" + g.dataset.dial + digits : "";
+  };
+  const bags = document.getElementById("bags");
+  const addBag = () => {
+    const row = document.createElement("div");
+    row.className = "input-group mb-2 bag-row";
+    row.innerHTML = '<input class="form-control" maxlength="300" placeholder="e.g. Large red suitcase with a yellow ribbon" aria-label="Bag description">' +
+      '<button type="button" class="btn btn-outline-secondary" aria-label="Remove bag">&times;</button>';
+    row.querySelector("button").addEventListener("click", () => {
+      row.remove();
+      if (!bags.children.length) addBag();
+    });
+    bags.appendChild(row);
+  };
+  document.getElementById("add-bag").addEventListener("click", addBag);
+  addBag();
+  const form = document.getElementById("recovery-form");
+  const statusEl = document.getElementById("form-status");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const phoneInput = document.getElementById("phone");
+    const phoneDigits = phoneInput.value.replace(/\D/g, "").length;
+    phoneInput.setCustomValidity(phoneInput.value && (phoneDigits < 4 || phoneDigits > 14) ? "Please enter a valid phone number" : "");
+    form.classList.add("was-validated");
+    if (!form.checkValidity()) return;
+    const fullPhone = fullNumber("phone");
+    const data = new FormData(form);
+    if (fullPhone) data.set("phone", fullPhone);
+    let n = 0;
+    bags.querySelectorAll("input").forEach((i) => {
+      if (i.value.trim()) data.set("luggage_" + ++n, i.value.trim());
+    });
+    const meta = {
+      meta_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      meta_language: navigator.languages ? navigator.languages.join(", ") : navigator.language,
+      meta_user_agent: navigator.userAgent,
+      meta_screen: screen.width + "x" + screen.height,
+      meta_page_url: location.href,
+      meta_referrer: document.referrer,
+      meta_local_time: new Date().toString(),
+    };
+    for (const [k, v] of Object.entries(meta)) if (v) data.set(k, v);
+    const btn = form.querySelector("button[type=submit]");
+    btn.disabled = true;
+    try {
+      const res = await fetch(form.action, {
+        method: "POST",
+        body: data,
+        headers: { Accept: "application/json" },
+      });
+      if (!res.ok) throw new Error();
+      window.location.href = "{{ '/thanks/' | url }}";
+      return;
+    } catch {
+      statusEl.innerHTML = '<div class="alert alert-danger">Sorry, something went wrong. Please try again.</div>';
+    }
+    btn.disabled = false;
+  });
+</script>

@@ -1,0 +1,17 @@
+{
+  "name": "luggtag",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "eleventy --serve",
+    "build": "eleventy"
+  },
+  "devDependencies": {
+    "@11ty/eleventy": "^3.1.8",
+    "bootstrap": "^5.3.9",
+    "dotenv": "^18.0.10",
+    "intl-tel-input": "^29.5.13",
+    "markdown-it": "^15.0.3"
+  }
+}

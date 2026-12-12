@@ -1,0 +1,5 @@
+---
+layout: base.njk
+---
+<article>{{ site.content | markdown | safe }}</article>
+{% if site.formspree %}{% include "recovery-form.njk" %}{% endif %}
